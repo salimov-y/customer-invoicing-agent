@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "customers": {
+      "command": "node",
+      "args": ["--disable-warning=ExperimentalWarning", "src/mcp.ts"]
+    },
+    "windows": {
+      "command": "uvx",
+      "args": ["windows-mcp", "serve", "--tools", "Screenshot,Click,Type,Shortcut,Scroll,Move,Wait"]
+    }
+  }
+}

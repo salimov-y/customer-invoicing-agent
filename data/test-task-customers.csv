@@ -1,0 +1,6 @@
+customer_name,address,email,service,quantity,unit_price_usd
+Northwind Bakery,"12 Mill Lane, Springfield",orders@northwind-bakery.example,Monthly bookkeeping,1,450
+Harbor Dental Clinic,"88 Ocean Road, Portsmouth",office@harbordental.example,Payroll reports,3,120
+Green Fork Catering,"5 Station Street, Ashford",hello@greenfork.example,Tax consultation,2,200
+Summit Bike Repair,"41 Hill Avenue, Lakewood",info@summitbikes.example,Monthly bookkeeping,1,
+North Wind Bakery Ltd,"12 Mill Lane, Springfield",orders@northwind-bakery.example,Tax consultation,1,200

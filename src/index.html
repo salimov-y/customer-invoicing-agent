@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customers to invoice</title>
+  <style>
+    body { font: 15px/1.45 system-ui, sans-serif; margin: 24px; color: #1c2024; background: #fff; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    #summary { margin: 0 0 16px; color: #555; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; color: #555; font-weight: 600; }
+    th, td { padding: 10px 12px; vertical-align: top; }
+    tbody { border-top: 1px solid #ddd; }
+    small, time { color: #666; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    .status { padding: 2px 10px; border-radius: 12px; white-space: nowrap; font-weight: 600; }
+    .pending { background: #e8eaed; }
+    .in-progress { background: #d6e6ff; color: #0b4a9e; }
+    .done { background: #d5f2dd; color: #14622d; }
+    .needs-review { background: #ffe3c2; color: #8a4100; }
+    form { background: #fff8ef; border: 1px solid #f0d3ad; border-radius: 8px; padding: 14px; }
+    form p { margin: 0 0 12px; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    label { display: block; color: #555; font-size: 13px; }
+    input, textarea { box-sizing: border-box; width: 100%; font: inherit; color: #1c2024; padding: 6px 8px; border: 1px solid #bbb; border-radius: 6px; background: #fff; }
+    button { font: inherit; margin: 10px 8px 0 0; padding: 7px 14px; border: 1px solid #0b57d0; border-radius: 6px; background: #0b57d0; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #0b57d0; }
+    .error { color: #b3261e; }
+  </style>
+</head>
+<body>
+  <h1>Customers to invoice</h1>
+  <p id="summary">Loading</p>
+  <table>
+    <thead><tr><th>Customer</th><th>Order</th><th>Status</th><th>Invoice</th><th>History</th></tr></thead>
+  </table>
+
+  <script type="module">
+    const LABELS = { name: 'Name', address: 'Address', email: 'Email', service: 'Service', quantity: 'Quantity', unit_price_usd: 'Unit price, USD' }
+    const table = document.querySelector('table')
+    const summary = document.querySelector('#summary')
+    const shown = new Map() // customer id -> { json, element }
+
+    // Data only ever becomes text, never HTML.
+    function el(tag, props = {}, ...children) {
+      const element = Object.assign(document.createElement(tag), props)
+      element.append(...children)
+      return element
+    }
+
+    function reviewForm(customer) {
+      const error = el('p', { className: 'error' })
+      const form = el('form', {},
+        el('p', {}, el('strong', {}, 'Question: '), customer.review_reason),
+        el('div', { className: 'fields' },
+          ...Object.entries(LABELS).map(([name, label]) => el('label', {}, label, el('input', { name, value: customer[name] })))),
+        el('label', {}, 'Answer for the agent', el('textarea', { name: 'answer', rows: 2, required: true })),
+        el('button', { value: 'answer' }, 'Send back to Pending'),
+        el('button', { value: 'close', className: 'secondary' }, 'Close without invoice'),
+        error)
+      form.onsubmit = async event => {
+        event.preventDefault()
+        const { answer, ...order } = Object.fromEntries(new FormData(form))
+        const response = await fetch(`/api/customers/${customer.id}/${event.submitter.value}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ answer, order }),
+        })
+        if (response.ok) refresh()
+        else error.textContent = (await response.json()).error
+      }
+      return el('tr', {}, el('td', { colSpan: 5 }, form))
+    }
+
+    function render(customer) {
+      const history = customer.history.map(({ at, actor, text }) => {
+        const date = new Date(at)
+        return el('li', {}, el('time', { title: date.toLocaleString() }, date.toLocaleTimeString()), ` ${actor}: ${text}`)
+      })
+      const body = el('tbody', {},
+        el('tr', {},
+          el('td', {}, el('strong', {}, customer.name), el('br'), el('small', {}, customer.address, el('br'), customer.email)),
+          el('td', {}, customer.service, el('br'), el('small', {}, `${customer.quantity || '?'} x $${customer.unit_price_usd || '?'}`)),
+          el('td', {}, el('span', { className: `status ${customer.status.toLowerCase().replace(' ', '-')}` }, customer.status)),
+          el('td', {}, customer.invoice_number ?? '-'),
+          el('td', {}, el('ul', {}, ...history))))
+      if (customer.status === 'Needs review') body.append(reviewForm(customer))
+      return body
+    }
+
+    // Only customers that changed are drawn again, so a half-written answer survives the refresh.
+    async function refresh() {
+      try {
+        const customers = await (await fetch('/api/customers')).json()
+        for (const customer of customers) {
+          const json = JSON.stringify(customer)
+          const old = shown.get(customer.id)
+          if (old?.json === json) continue
+          const element = render(customer)
+          if (old) old.element.replaceWith(element)
+          else table.append(element)
+          shown.set(customer.id, { json, element })
+        }
+        for (const [id, { element }] of shown) {
+          if (!customers.some(customer => customer.id === id)) { // a shorter CSV was loaded
+            element.remove()
+            shown.delete(id)
+          }
+        }
+        const count = status => customers.filter(customer => customer.status === status).length
+        summary.textContent = ['Pending', 'In progress', 'Needs review', 'Done'].map(status => `${status}: ${count(status)}`).join('  |  ')
+      } catch {
+        summary.textContent = 'No connection to the server. Is "npm start" running?'
+      }
+    }
+
+    refresh()
+    setInterval(refresh, 2000)
+  </script>
+</body>
+</html>

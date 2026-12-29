@@ -1,0 +1,26 @@
+{
+  "name": "customer-invoicing-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/web.ts",
+    "load": "node --disable-warning=ExperimentalWarning src/load.ts",
+    "agent": "node --disable-warning=ExperimentalWarning agent/run.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test test/system.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "csv-parse": "^7.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
