@@ -6,7 +6,8 @@
     },
     "windows": {
       "command": "uvx",
-      "args": ["windows-mcp", "serve", "--tools", "Screenshot,Click,Type,Shortcut,Scroll,Move,Wait"]
+      "args": ["--python", "3.14", "windows-mcp@0.9.1", "serve", "--tools", "Screenshot,Click,Type,Shortcut,Scroll,Move,Wait"],
+      "env": { "ANONYMIZED_TELEMETRY": "false" }
     }
   }
 }
