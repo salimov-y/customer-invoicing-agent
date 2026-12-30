@@ -14,6 +14,8 @@ An agent takes customers from a small web system, creates each one in GnuCash th
 The system runs on any computer with [Node.js](https://nodejs.org) 22.18 or newer:
 
 ```
+git clone https://github.com/salimov-y/customer-invoicing-agent
+cd customer-invoicing-agent
 npm install
 npm test
 npm start
@@ -27,6 +29,7 @@ The agent needs Windows. Use Command Prompt.
 2. Run `claude` once and sign in. Run `uvx --python 3.14 windows-mcp@0.9.1 --help` once, because its first download is slow.
 3. In GnuCash create a new file with the "Business Accounts" set in USD. Set Preferences > Accounts > Default Currency to USD. Untick Preferences > General > Show auto-save confirmation question, otherwise that question opens in the middle of the work. Save the file, and keep an empty copy for the next run.
 4. Leave GnuCash open in the top left 1920 x 1080 pixels of the main screen, because the agent only looks there. Start the web app with `npm start`, then run `npm run agent` in a second window. Do not use the mouse or keyboard while it works.
+5. When the agent has stopped, answer the customers in "Needs review" on the page and run `npm run agent` again.
 
 ## How it works
 
